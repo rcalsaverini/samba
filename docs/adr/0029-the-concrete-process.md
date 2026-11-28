@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-28
 supersedes: []
 ---
@@ -146,6 +146,61 @@ a product decision worth interrupting for.
 
 ## Diagram
 
-The process is the diagram agreed in design; it is not repeated here because the tables above are its
-authority. The diagram's five levels (intent, shaping, design, build, release) map one-to-one onto the
-spine's links and the mesh's rows.
+The five levels (intent, shaping, design, build, release) map one-to-one onto the spine's links and the
+mesh's rows.
+
+```mermaid
+flowchart TD
+    subgraph INTENT["Level 0 · Intent (Owner + Explorer)"]
+        E["Exploration (Owner ↔ Explorer)"] --> ADR["ADR"]
+        ADR -->|spawns| BL["Backlog item"]
+        OWN0["Owner"] -.critiques.-> ADR
+        OWN0 -.emits intent.-> BL
+        ADR -. "may propose" .-> FF["Fitness function"]
+    end
+
+    subgraph SHAPING["Level 1 · Shaping (PM)"]
+        BL -->|refines-into| EP["Epic"]
+        PM_A["PM (authorial)"] -.authors.-> EP
+        PM_C["PM (critical)"] -.critiques.-> EP
+        EP -->|ready| BP["Blueprint"]
+    end
+
+    subgraph DESIGN["Level 2 · Design (Architect)"]
+        BP -->|derives| TSK["Task (spec)"]
+        ARC_A["Architect (authorial)"] -.authors.-> BP
+        ARC_A -.authors.-> TSK
+        ARC_A -. "may propose" .-> FF
+        ARC_C["Architect (critical)"] -.critiques.-> BP
+        ARC_C -.critiques.-> TSK
+    end
+
+    subgraph BUILD["Level 3 · Build (Engineer)"]
+        TSK -->|implemented-by| P["Patch"]
+        ENG_A["Engineer (authorial)"] -.authors.-> P
+        ENG_C["Engineer (critical)"] -.critiques.-> P
+        P -->|depends-on| P2["Patch"]
+        P2 -->|accumulated| ACC["Accumulated patch (derived Value)"]
+    end
+
+    subgraph RELEASE["Level 4 · Release (critic + Owner)"]
+        ACC -->|produces| RR["Release Report"]
+        ENG_C -.authors.-> RR
+        OWN1["Owner"] -.critiques.-> RR
+        RR -->|merge| M["Merge to main"]
+    end
+
+    BL -->|"small fix (direct to Engineer)"| SF["Small-fix work"]
+    SF -->|done| P
+    SF -. "finding(down): not actually small" .-> PM_A
+    PM_A -. "promote → Epic" .-> EP
+
+    OWN1 -. "symptom → critic (no evidence)" .-> ENG_C
+    OWN1 -. "symptom → Architect (plan wrong)" .-> ARC_A
+
+    FF -. "guards (runs on every patch)" .-> P
+    FF -. "guards" .-> P2
+```
+
+The fitness function is cross-cutting: proposed at the ADR or by the Architect, but authored and
+critiqued by the Architect wherever proposed, and guarding every patch once present.
