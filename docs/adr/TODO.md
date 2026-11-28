@@ -6,41 +6,46 @@ what is left to do and in what order. Check items off when the ADR is written an
 
 ## Done
 
-- **R&A model (strategic and tactical).** Written and accepted as ADR 0027 (`docs/adr/0027-roles-artifacts-and-agents.md`).
-  Roles (Owner, Explorer, PM, Architect, Engineer), artifacts (ADR, Backlog item, Epic, Blueprint,
-  Task, Patch, Spec delta, Fitness function, Release report), agents, lenses (authorial, critical —
-  the set is open), the author/critic symmetry, the artifact test, sessions, the decision boundary,
-  typed links, and the evidence/living-spec/triage sections.
+- **R&A model (strategic and tactical).** ADR 0027 (`docs/adr/0027-roles-artifacts-and-agents.md`),
+  accepted. Roles (Owner, Explorer, PM, Architect, Engineer), artifacts (ADR, Backlog item, Epic,
+  Blueprint, Task, Patch, Spec delta, Fitness function, Release report), agents, lenses (authorial,
+  critical — the set is open, evaluative is a candidate), the author/critic symmetry, the artifact test,
+  sessions, the decision boundary, typed links, evidence/living-spec/triage.
+
+- **What a process is.** ADR 0028 (`docs/adr/0028-what-a-process-is.md`), proposed. Typed transactions
+  routed over artifact links, the document/log/projection split (the determinism fix), the
+  `finding`/`resolved` fold, routing as type + target-relation.
+
+- **The concrete process.** ADR 0029 (`docs/adr/0029-the-concrete-process.md`), proposed. The spine
+  (including the small-fix shortcut and its recovery edge), the author/critic mesh, the transaction
+  table, the per-role admissible refusal reasons, the blocker-vs-scar reject loop, the cross-cutting
+  fitness function, and the two Owner gates.
 
 ## The next ADRs (in order)
 
-1. **The process ADR.**
-   This is the big one that follows 0027. Everything listed under "Process discussions to recover"
-   below lands here. It decides how role instances are orchestrated over artifacts: which role emits
-   which delta in which order, and how work fails and comes back.
-
-2. **Why migrate to R&A before adding harnesses.** The argument that Samba adopts the R&A model
+1. **Why migrate to R&A before adding harnesses.** The argument that Samba adopts the R&A model
    first, and only then adds backends beyond Claude. Includes the harness policy: support as many
    harnesses as we can, but for now Claude (historical) and DeepSeek Harness (DSH), because what limits
    the work is access to models.
 
-3. **The ubiquitous language (agentic backends + R&A together).** The frozen glossary: artifact, role,
+2. **The ubiquitous language (agentic backends + R&A together).** The frozen glossary: artifact, role,
    agent, session, runtime, lens, turn, plus the two delta kinds (architecture delta, process delta).
    Artifacts as aggregates is in 0027; this is the dictionary and the glossary.md placement.
 
-4. **The artifact store (physical implementation).** Where each artifact lives: file or folder, the
+3. **The artifact store (physical implementation).** Where each artifact lives: file or folder, the
    layout, how several kinds share the folder state model (ADR 0005). Whether the store keeps the full
-   immutable history or a fold-plus-log. The "Epic is one file or a folder" question is also here.
+   immutable history or the fold-plus-log of ADR 0028. The "Epic is one file or a folder" question is
+   also here.
 
-5. **The review protocol.** Rounds, contests, severities, settled findings, escalation, the
+4. **The review protocol.** Rounds, contests, severities, settled findings, escalation, the
    advisor-to-gate path, and the contest rules (a comprehension gap cannot be contested; evidence must
-   be citable). Partly sketched in handoff file 06.
+   be citable). Partly sketched in handoff file 06. Also settles the evaluative lens (see Open threads).
 
-6. **Dependencies and merge.** The patch DAG, cascading rework when an upstream patch changes,
-   staggered merge, and the "does this Blueprint decouple the tasks enough" review criterion. Note:
-   we moved away from the "wave" machinery; this is now a DAG plus a review criterion.
+5. **Dependencies and merge.** What remains after ADR 0029 fixed the spine: cascading rework when an
+   upstream patch changes (the patch DAG is already in 0027/0029, with `depends-on`), and staggered
+   merge. Note: the "wave" machinery was dropped; this is a DAG plus a review criterion.
 
-Once 1 through 6 are accepted, implement R&A and the DSH integration.
+Once 1 through 5 are accepted, implement R&A and the DSH integration.
 
 ## Open threads (do not forget)
 
@@ -54,40 +59,14 @@ Once 1 through 6 are accepted, implement R&A and the DSH integration.
   Decide, in the review-protocol or process ADR: is evaluative a third lens, and what are its
   prompts/skills/permissions/model per role? Keep the lens space open in the meantime.
 
-## Process discussions to recover (into ADR 1, the process ADR)
+## Process discussions decided but still loose ends (fold into a later ADR)
 
-These were decided in conversation but not yet written anywhere as decisions. The process ADR must
-recover them, not lose them.
+Most of the process is now written in ADR 0028 and ADR 0029. What remains open is narrow:
 
-- **The process kernel.** The orchestration is not a flowchart; it is typed links plus two speech acts:
-  **refuse** ("the thing handed to me is not good enough for my job") and **request_change** ("the
-  thing I reviewed fails its own bar"). Each role has a finite set of admissible reasons for each.
-  The process is a routing table over the typed links plus these two speech acts, and state is derived
-  from the transaction log, never written.
-- **Refusal as a boundary signal.** A refusal always means "this input forces me to make a decision
-  that belongs to a role one boundary higher." The Engineer refuses the Task when it under-specifies
-  (forces a Blueprint/ADR decision); the Architect refuses the Epic when it is not ready; the critic
-  withholds approval, it does not refuse. There is one admissible refusal reason per role.
-- **The reject loop (how work fails and comes back).** The Owner has three outcomes over a Release
-  report: merge; merge-with-scars (accept and log the problems as backlog items); send-back. The
-  Owner always states a *symptom at the product boundary*, never a root cause. Routing: if the report
-  claimed evidence for that facet, route to the Architect (amend the plan); if the report did not claim
-  the evidence, route to the critic (source more evidence and re-draft). The Architect is the only role
-  that does root cause: it splits a plan failure (amend the Blueprint, re-slice, re-review) from a
-  conformance failure (forward to the Engineer on the specific Patch). The Owner never inspects
-  patches, never benchmarks, never roots-causes.
-- **Blocker vs scar.** A blocker is a defect that violates an accepted ADR, a fitness function, or an
-  acceptance test, and it routes back (send-back). A scar is everything else: merge anyway and log a
-  backlog item. This line is partly mechanically checkable.
-- **The Owner's two gates.** The Owner appears as a critic exactly twice: on the ADR (intent) and on
-  the Release report (delivery). Between those, the author/critic symmetry runs without the Owner.
-  Intermediate Owner sign-offs happen only when an Epic names a product decision worth interrupting
-  for.
-- **Cross-role review.** Same-role review is mandatory. Cross-role review may be added on specific
-  relationships (an Architect lens across the patches of one Blueprint to catch plan drift); it never
-  replaces the mandatory same-role review.
-- **The release report's author.** Open: the Engineer's critical agent, or the Explorer. Decided in the
-  process ADR.
+- **The release report's author.** ADR 0029 says "the Engineer's critical agent, or the Explorer", still
+  undecided. Decide in the review-protocol ADR or a small follow-up.
+- **The evaluative lens as a first-class lens.** See Open threads; it changes how `finding(down)` is
+  described if adopted.
 
 ## Deferred (do not work on now)
 
