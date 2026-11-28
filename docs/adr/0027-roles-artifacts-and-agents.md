@@ -45,12 +45,21 @@ edits it.
 
 ### Lenses
 
-An agent acts through a lens: a task, a prompt, a model and an amount of context, all keyed by the pair
-**(role, lens)** coupled with the artifact it is acting on. The same role has two lenses:
+An agent acts through a lens: a task, a prompt, a model, tools and an amount of context, all keyed by
+the pair **(role, lens)**, coupled with the artifact it is acting on. The lens is what selects the
+prompt, the tools, the permissions and the model.
+
+The lens space is **open**, like the artifact space: we name the lenses we know so far, not a closed
+set, and we expect to discover more. The two we know today:
 
 - The **authorial lens**: how that role *creates* an artifact. An authorial agent resumes its session.
 - The **critical lens**: how that role *judges* an artifact someone else authored. A critical agent
   always starts fresh, with its own reviewer-configured model and context.
+
+A candidate third lens has been observed but not yet settled: the **evaluative lens**, the posture of a
+downstream author judging whether its input artifact is sufficient to act on (the Engineer deciding
+whether a Task is buildable). It is distinct from both authorial and critical and is likely the right
+home for the `finding(down)` refusal, but it is recorded here as open, not decided.
 
 The model for a lens is decided by the combination role + lens, not by the role alone. An Engineer
 might author with one model and critique with a stronger one, and the pair differs per role
@@ -83,7 +92,8 @@ Review is not a role and not a job title. Review is the critical lens (above).
 
 ### The author/reviewer symmetry
 
-Every artifact has one role-type, and that role appears twice on the artifact, with the two lenses:
+Every artifact has one role-type, and that role appears twice on the artifact, with the two lenses we
+know so far (authorial and critical):
 
 - **One agent of that role authors it** (authorial lens), and a **different agent of the same role
   critiques it** (critical lens, fresh context, its own model).
@@ -319,4 +329,6 @@ the Blueprint or the ADR is not the Engineer's to re-litigate.
 - Open, to be settled later (not blocking this model): whether the author's answer to a critic runs in
   the author's resumed session or a fresh one (leaning resume, here decided by the asymmetry rule);
   the exact list of role+lens model pairs per project; whether critical lenses ever cross roles on
-  specific relationships; whether "defer" on a triaged note has a time limit or a re-triage.
+  specific relationships; whether "defer" on a triaged note has a time limit or a re-triage; and the
+  **evaluative lens**, observed as the downstream author's input-check (the `finding(down)` refusal),
+  but not yet settled as a first-class lens.

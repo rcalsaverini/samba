@@ -8,9 +8,9 @@ what is left to do and in what order. Check items off when the ADR is written an
 
 - **R&A model (strategic and tactical).** Written and accepted as ADR 0027 (`docs/adr/0027-roles-artifacts-and-agents.md`).
   Roles (Owner, Explorer, PM, Architect, Engineer), artifacts (ADR, Backlog item, Epic, Blueprint,
-  Task, Patch, Spec delta, Fitness function, Release report), agents, lenses (authorial, critical),
-  the author/critic symmetry, the artifact test, sessions, the decision boundary, typed links, and the
-  evidence/living-spec/triage sections.
+  Task, Patch, Spec delta, Fitness function, Release report), agents, lenses (authorial, critical —
+  the set is open), the author/critic symmetry, the artifact test, sessions, the decision boundary,
+  typed links, and the evidence/living-spec/triage sections.
 
 ## The next ADRs (in order)
 
@@ -41,6 +41,18 @@ what is left to do and in what order. Check items off when the ADR is written an
    we moved away from the "wave" machinery; this is now a DAG plus a review criterion.
 
 Once 1 through 6 are accepted, implement R&A and the DSH integration.
+
+## Open threads (do not forget)
+
+- **The evaluative lens.** Observed but not yet settled as a first-class lens. It is the posture of a
+  downstream author judging whether its input artifact is sufficient to act on: the Engineer reading a
+  Task to decide whether it is buildable, before any authoring or criticizing happens. The intuition
+  that surfaced it: an agent's prompts/skills/permissions/model are keyed by Role + Lens, and
+  "engineering when consuming an upstream spec" looks different from both "engineering when writing
+  code" (authorial) and "engineering when reviewing a patch" (critical). It is the likely home of the
+  `finding(down)` refusal, which would make the refusal a *posture* rather than a quirk of "any role".
+  Decide, in the review-protocol or process ADR: is evaluative a third lens, and what are its
+  prompts/skills/permissions/model per role? Keep the lens space open in the meantime.
 
 ## Process discussions to recover (into ADR 1, the process ADR)
 
