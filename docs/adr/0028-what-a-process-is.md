@@ -6,6 +6,23 @@ supersedes: []
 
 # 0028: A process is typed transactions routed over artifact links
 
+Amended on 2026-12-02. The kernel is unchanged. The changes remove contradictions with ADRs 0004,
+0027 and 0029:
+
+- `promote` is emitted by the Owner only, on a Backlog item, and targets the item's author. An agent
+  never accepts anything (ADR 0004), and ADR 0029 had a different emitter and target. Its payload is a
+  routing hint (`epic` or `small-fix`), since a small fix has no Task (ADR 0027).
+- `resolved` is emitted by the finding's target, after editing the document it authors. The text said
+  "the finding's author", which read as the critic.
+- `question` targets the Owner, a fifth and constant target. "Whoever owns the knowledge" was not a
+  relation over links, which the routing rule requires. How a question is closed is listed as open.
+- `finding` with direction `down`: where it is appended and who closes it are stated. Its parent is
+  the kind's one parent link (ADR 0027).
+- `dismiss` names the finding it drops.
+- The reject loop is routed by the direction the Owner gives his finding, not by what the report
+  claims: routing on content would be a bespoke rule, which this ADR forbids.
+- "TEP" reads "Blueprint", and the em-dashes are gone (repository convention).
+
 ## Scope
 
 ADR 0027 settled what roles, artifacts and agents are. This ADR settles what a **process** is, as the
@@ -58,17 +75,17 @@ A process is made of three primitives. Two are reused from ADR 0027; one is new.
 
 This is the correction that makes the process deterministic. The two things must not be conflated:
 
-- The **document** is the artifact's content (the plan, the TEP, the code). It has one author, and it is
-  **edited in place** by that author. It is *not* a fold of anything.
+- The **document** is the artifact's content (the plan, the Blueprint, the code). It has one author, and
+  it is **edited in place** by that author. It is *not* a fold of anything.
 - The **log** is the record of findings and acceptances *about* the document. It is append-only.
-- The **projection** — "what is the current plan meant to be?" — is just the document, plus the derived
+- The **projection** ("what is the current plan meant to be?") is just the document, plus the derived
   set of **open findings** ("which findings are not yet resolved and not superseded").
 
 An author does not answer a critique into the log as prose. The author **edits the document** to
 incorporate the change and appends a *pointer* (`resolved`, naming the finding id), not an explanation.
 The critic then re-reads the document. So the current state is **never rebuilt by reading a model over
 prose**; it is the document itself, which is current by construction. The log is only ever folded by
-cheap, deterministic functions over ids — "open or resolved", "superseded or not" — never by a language
+cheap, deterministic functions over ids ("open or resolved", "superseded or not"), never by a language
 model over sentences.
 
 An artifact's **state** is a derived, boolean fact of that kind: "under review" means "has an open
@@ -83,7 +100,8 @@ A transaction has:
 - a **payload** whose shape the type fixes;
 - an **emitter** (an agent, in a role and lens), constrained by the type;
 - a **target relation**, the one relationship over the artifact's links that names who may react:
-  the author, the critic, the parent's author, or no one (`log`, which has no target).
+  the author, the critic, the parent's author, the Owner (who stands above every artifact and is the
+  same for all of them), or no one (`log`, which has no target).
 
 A transaction is always **actionable by someone**: it has a single clear target, except the `log` type,
 whose only job is to record information without pointing at anyone.
@@ -98,12 +116,12 @@ The preamble (every transaction):
 
 ```
 transaction {
-  id        # unique, monotonic — the log order
+  id        # unique, monotonic: the log order
   type      # from the closed set
   emitter   # agent id + role + lens
   artifact  # the artifact id it is appended to
   at        # the instant it was appended
-  target    # derived, never written: author | critic | parent-author | none
+  target    # derived, never written: author | critic | parent-author | owner | none
 }
 ```
 
@@ -111,14 +129,14 @@ The payloads, per type:
 
 | type | payload | emitter | derived target |
 |---|---|---|---|
-| `approve` | `{ critically: bool }` (empty when approval is always critical) | the artifact's critic | none — advances the state |
-| `finding` | `{ direction: down \| up, severity: blocker \| major \| nit, reason: string, cites: artifact-id[], missing?: string[] }` | critic (up), or any role refusing (down) | author (up) or parent-author (down) |
+| `approve` | `{ critically: bool }` (empty when approval is always critical) | the artifact's critic | none (advances the state) |
+| `finding` | `{ direction: down \| up, severity: blocker \| major \| nit, reason: string, cites: artifact-id[], missing?: string[] }` | critic (up), or the role refusing its input (down) | author (up) or parent-author (down) |
 | `log` | `{ text: string }` | any role | none |
-| `question` | `{ text: string, context: string }` | any role | whoever owns the knowledge |
-| `promote` | `{ target_kind: epic \| task }` | Owner (or Explorer on behalf) | PM |
-| `dismiss` | `{ reason?: string }` | Owner / Explorer (triage) | none |
+| `question` | `{ text: string, context: string }` | any role | owner |
+| `promote` | `{ route?: epic \| small-fix }` | Owner | author (the PM of the Backlog item) |
+| `dismiss` | `{ finding?: finding-id, reason?: string }` | Owner / Explorer (triage) | none |
 | `supersede` | `{ superseded_by: adr-id }` | Owner | the superseded ADR |
-| `resolved` | `{ finding: finding-id }` | the finding's author (or the author, by editing the document) | none — closes the finding |
+| `resolved` | `{ finding: finding-id }` | the finding's target, after editing the document it authors | none (closes the finding) |
 
 `refuse` and `request_change` are **one type, `finding`, with a direction**. A `finding` with
 `direction: down` is the old `refuse` (the work handed to me is not good enough, so it bounces one
@@ -144,9 +162,14 @@ Routing is a function of a transaction's type and the artifact's links, and noth
 
 - `finding` (up) targets the artifact's **author**.
 - `finding` (down) targets the **parent's author**, one boundary up through `derives-from` / `refines`
-  / `implements`.
+  / `implements`: the kind's one parent link (ADR 0027). It is appended to the log of the artifact
+  whose input is refused, and the parent's author closes it by editing the parent and appending
+  `resolved`. An artifact with no parent has the Owner above it.
 - `approve` targets no one; it advances the state.
-- `question` targets whoever owns the missing knowledge.
+- `question` targets the **Owner**. Knowledge an artifact should hold is asked for with a `finding`
+  (down), so that the answer lands in a document, where every later reader finds it. What no artifact
+  holds is the Owner's.
+- `promote` targets the **author** of the Backlog item it is appended to.
 - `log` targets no one.
 
 There is **no "route to a specific agent" and no bespoke routing rule.** If a process needs a specific
@@ -178,15 +201,16 @@ The one line that must stay sharp:
   processes" the R&A ADR implied.
 - Samba implements one generic kernel: append a transaction, fold the log into the open-findings set
   (ids only), derive the artifact's state from that set and its links, and present the next readable
-  transactions to the agents that may react. The projection — the document — is never re-derived from
+  transactions to the agents that may react. The projection (the document) is never re-derived from
   prose, so a check costs one document read, not a model pass over a conversation.
 - The process ADR that follows this one fixes the concrete set of transaction types, their per-type
   emitters, the per-role admissible reasons, and the blocker-vs-scar policy (merge / merge-with-scars /
   send-back). Those are tables over this kernel, not new mechanisms.
-- The reject loop from the design conversation (Owner states a symptom, the report's evidence decides
-  critic-vs-Architect routing, the Architect alone roots-causes) is expressed in this kernel as a set of
+- The reject loop from the design conversation (the Owner states a symptom and gives his finding a
+  direction: up to the report's author when the evidence is missing, down to the Blueprint's author
+  when the result is wrong; the Architect alone root-causes) is expressed in this kernel as a set of
   `finding` and `resolved` transactions with their target relations; it needs no new routing.
-- Open, and isolated (not blocking this model): the exact closed transaction-type set; whether the
-  fold's open-findings set needs a total or a partial order (it does not need a total order — open and
-  resolved and superseded are enough — but this is recorded for the implementation); and whether `log`
-  is an unlimited free-text sink or is itself constrained.
+- Open, and isolated (not blocking this model): the exact closed transaction-type set, including the
+  type that closes a `question`; whether the fold's open-findings set needs a total or a partial order
+  (it does not need a total order: open and resolved and superseded are enough, but this is recorded
+  for the implementation); and whether `log` is an unlimited free-text sink or is itself constrained.

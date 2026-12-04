@@ -6,6 +6,26 @@ supersedes: []
 
 # 0027: Work is roles, artifacts and agents, and review is a lens
 
+Amended on 2026-12-02. The model is unchanged. The changes remove contradictions with ADRs 0028 and
+0029 and close what this document had left to "the process ADR":
+
+- The transaction words follow ADR 0028: `finding` (with a direction and a severity) replaces
+  `request_change`, `reject`, `nit` and `suggestion`. The document is edited in place and the state is
+  derived from the open findings and the links; the text used to say the state was the fold of the log.
+- "Delta" is the generic word for a change in the DAG. "Patch" always means the Engineer's code delta.
+  The text used "patch" for both.
+- The Release report's author is decided: an Engineer who authored no Patch of the Epic. The Explorer
+  is not a row-author, as the Roles section already said. The report derives from the Blueprint.
+- A small fix has no Task: its Patch implements the Backlog item. The Task has one author-role, the
+  Architect, and no Architect is on that path.
+- A Spec delta and a Fitness function derive from the Blueprint that plans them, like a Task. The
+  Fitness function's link to what it enforces is `guards` everywhere (the table said `implements`).
+- `critiques` is the critic slot of an artifact, not a link between artifacts. That closes the two
+  edges the link audit had left unstated. Each kind has at most one parent link, and it is named.
+- Triage files a proposed backlog item; `promote` is the Owner's word for accepting one (ADR 0028).
+- The runtime is decided in its own ADR. ADR 0030, the harness policy, leaves it open.
+- The Release report is named as the second artifact whose critic is the Owner.
+
 ## Scope
 
 This is an umbrella ADR. It records the strategic and tactical design of the Roles and Artifacts (R&A)
@@ -107,7 +127,8 @@ and never replaces the mandatory same-role review.
 
 The one exception is the **ADR**: it is authored by the Owner and Explorer together (Explorer as the
 interactive co-author), and its review is the Owner's sovereign decision (accept, supersede, reject),
-not the critical lens of a peer. There is only one Owner.
+not the critical lens of a peer. There is only one Owner. The **Release report** is the other artifact
+whose critic is the Owner; its author is an agent, like any other (see Artifacts).
 
 ### The artifact test, and the open/closed axis
 
@@ -135,8 +156,8 @@ This is why the design tolerates new artifact kinds and resists new roles.
 ### Artifacts
 
 Each artifact has exactly one author (an agent) and one reviewer (a different agent of the same role,
-in the critical lens), except the ADR. Only the author edits its own artifact; other artifacts may be
-part of an agent's read context.
+in the critical lens), except the ADR and the Release report, whose critic is the Owner. Only the
+author edits its own artifact; other artifacts may be part of an agent's read context.
 
 - **ADR** (`proposed`, `accepted`, `superseded`, `rejected`): a rule about how the software is built.
   Produced in the exploration phase, driven by DDD, iterated between Owner and Explorer. Holds every
@@ -147,9 +168,11 @@ part of an agent's read context.
   refined: possibly ambiguous, possibly not worth doing, not uniform in size. Sources: the Owner and
   Explorer, work an ADR requires, and non-blocking findings from a reviewer, triaged by the Explorer
   (see Triage below). This is the one place the Owner makes the **intent** judgement: is this worth
-  building at all. Once a backlog item becomes an Epic or a Task, the Owner is out of the loop until
-  merge. A PM refines an accepted one into an Epic or a Task (small fixes skip the full process). When
-  the Epic or Task it became is done, the backlog item is done.
+  building at all. Once a backlog item becomes an Epic or a small fix, the Owner is out of the loop
+  until merge. A PM refines an accepted one into an Epic, or routes it as a small fix straight to an
+  Engineer, whose Patch implements the backlog item with no Epic, Blueprint or Task in between (small
+  fixes skip the full process). When the Epic or the small-fix Patch it became is done, the backlog
+  item is done.
 - **Epic** (`todo`, `designed`, `ready`, `done`): what a large backlog item becomes. A substantial
   document: justification, business reasoning, readiness and completion criteria, functional and
   non-functional requirements, acceptance tests. Authored by a PM, critiqued by a different PM. An Epic
@@ -166,23 +189,26 @@ part of an agent's read context.
   makes no architectural decision. Small so the Engineer's and the reviewer's contexts stay small. May
   be rejected by the Engineer when it under-specifies the work.
 - **Patch** (`under review`, `approved`, `merged`): the Engineer's delta: the code change fulfilling a
-  task, reviewed and merged in dependency order. Authored by an Engineer, critiqued by a different
-  Engineer. Its dependency edge (what it merges before or after) lives here, not on the task.
+  task (or a backlog item, for a small fix), reviewed and merged in dependency order. Authored by an
+  Engineer, critiqued by a different Engineer. Its dependency edge (what it merges before or after)
+  lives here, not on the task.
 - **Spec delta** (`under review`, `approved`, `merged`): the Architect's delta: a change to the living
   spec that keeps it faithful to the accepted ADRs. Authored by an Architect, critiqued by a different
-  Architect, living in the same patch DAG as the code. This is how the spec stays current, and why
-  "patch" means a delta of any author-role, not an Engineer's artifact.
+  Architect, planned in the Blueprint and living in the same DAG as the code. This is how the spec
+  stays current, and why the DAG holds deltas of any author-role, not only the Engineer's Patches.
 - **Fitness function** (`under review`, `approved`, `merged`): an executable check the Architect
   authors and the validation runs, that fails when the code violates a machine-checkable decision (see
-  Evidence below). Authored by an Architect, critiqued by a different Architect, merged in the DAG. The
-  invariant it guards is "the check matches the decision it enforces."
+  Evidence below). Authored by an Architect, critiqued by a different Architect, planned in the
+  Blueprint and merged in the DAG. The invariant it guards is "the check matches the decision it
+  enforces."
 - **Release report** (`drafted`, `delivered`): the evidence artifact produced before the Owner merges a
   finished Epic: what to look at first, risk-ordered, centred on executed results and fitness-function
   output. It answers, with behavior evidence, correctness, efficiency, concurrency, bugs and
   architecture-soundness, and states what remains unverified and what the reviews did not check. It is
-  not prose summaries of the code, and it is not only the product question. Authored by an agent in the
-  critical lens (the Engineer's critic, or the Explorer); its exact author is decided in the process
-  ADR.
+  not prose summaries of the code, and it is not only the product question. Authored by an Engineer
+  who authored no Patch of the Epic, so it shares no blind spot with the code it reports on: producing
+  executed evidence is engineering work, and the Explorer is not a row-author. It is written against
+  the Blueprint, which is its parent, and its critic is the Owner.
 
 The stacked or accumulated view of patches is **derived, not an artifact**. It is not an aggregate and
 has no author: it is a value on the Epic, a DAG of pointers to the patches, recomputed whenever a
@@ -193,28 +219,29 @@ The inventory, as a table (empty cells are open questions, not settled):
 | Artifact | Author (role) | Critic (role) | States | Invariants | Links |
 |---|---|---|---|---|---|
 | ADR | Owner + Explorer (co-authored) | Owner (sovereign) | proposed, accepted, superseded, rejected | an accepted ADR is never edited, only superseded | supersedes (ADR); spawns backlog items |
-| Backlog item | PM | PM | proposed, accepted, rejected, done | the Owner's intent judgement happens here, once | refined-into (Epic or Task) |
+| Backlog item | PM | PM | proposed, accepted, rejected, done | the Owner's intent judgement happens here, once | refined-into (Epic); implemented-by (Patch, for a small fix) |
 | Epic | PM | PM | todo, designed, ready, done | "ready" = requirements decouple the Blueprint | refines (Backlog item); implemented-by (accumulated patch) |
-| Blueprint | Architect | Architect | todo, under review, approved, done | makes every architectural decision the tasks need | derives-from (Epic); derives (Tasks) |
+| Blueprint | Architect | Architect | todo, under review, approved, done | makes every architectural decision the tasks need | derives-from (Epic); derives (Tasks, Spec deltas, Fitness functions, Release report) |
 | Task | Architect | Architect | todo, under review, done | carries enough detail that the Engineer decides nothing | derives-from (Blueprint); implemented-by (Patch) |
-| Patch (code delta) | Engineer | Engineer | under review, approved, merged | the delta is atomic and reviewable as one unit | implements (Task); depends-on (Patch) |
-| Spec delta | Architect | Architect | under review, approved, merged | keeps the living spec faithful to the accepted ADRs | implements (ADR); depends-on (Patch or Spec delta) |
-| Fitness function | Architect | Architect | under review, approved, merged | the check matches the decision it enforces | implements (ADR or Task); depends-on (Patch) |
-| Release report | Engineer (critical) or Explorer | Owner | drafted, delivered | answers correctness, efficiency, concurrency, bugs, architecture with evidence; names unverified | critiques (accumulated patch); precedes merge |
+| Patch (code delta) | Engineer | Engineer | under review, approved, merged | the delta is atomic and reviewable as one unit | implements (Task, or Backlog item for a small fix); depends-on (delta) |
+| Spec delta | Architect | Architect | under review, approved, merged | keeps the living spec faithful to the accepted ADRs | derives-from (Blueprint); implements (ADR); depends-on (delta) |
+| Fitness function | Architect | Architect | under review, approved, merged | the check matches the decision it enforces | derives-from (Blueprint); guards (ADR or Task); depends-on (delta) |
+| Release report | Engineer (author of no Patch of the Epic) | Owner | drafted, delivered | answers correctness, efficiency, concurrency, bugs, architecture with evidence; names unverified | derives-from (Blueprint, or Backlog item for a small fix); covers the accumulated patch; precedes merge |
 
 Each Links cell names the target and the verb as the row-artifact *points out*. The same edge reads
 once, from its source: a Backlog item is `refined-into` an Epic, and the Epic `refines` the Backlog
 item; a Patch `implements` a Task, and the Task is `implemented-by` the Patch. So `refines` and
 `derives` and `implements` are one-way and every pair is consistent in both directions.
 
-Reading the table as a link audit: two edges are still unstated and belong to the process ADR, not
-here — what `critiques` points at for the Epic and the Blueprint (the critic is a role, but the
-artifact's own inbound/outbound links for review are not yet fixed). Everything else links.
+Reading the table as a link audit: every artifact links. `critiques` is not a link between artifacts:
+it is the critic slot of an artifact, filled by an agent, and the findings of a critique are appended
+to the log of the artifact being critiqued. That holds for the Epic and the Blueprint as for every
+other kind, so no edge is left unstated.
 
 The Owner appears as a critic exactly twice, at the two ends of the autonomy boundary: on the **ADR**
 (at intent, the sovereign decision) and on the **Release report** (at delivery, "add detail or add
 more behavior tests and evidence, then re-draft"). Between those two, the author/critic symmetry runs
-without the Owner. The Owner's critique on a Release report is the same typed `request_change` as every
+without the Owner. The Owner's critique on a Release report is the same typed `finding` as every
 other critique, and it loops back through the process: more tests become a backlog item and a Task and
 a Patch, the evidence refreshes, and a new Release report is drafted. It is iterative, not a one-shot
 up or down vote.
@@ -224,9 +251,10 @@ up or down vote.
 - **Author** (who edits) and **access** (who reads) are two different relations. A critic never edits
   the artifact it critiques.
 - An artifact is a base document plus a **transaction log**: everyone relevant may append typed
-  transactions (`request_change(reason, severity)`, `approve`, `reject`, `question`, ...) onto it, and
-  the artifact's **state is derived** from the fold of that log. A review is a sequence of typed
-  transactions on the artifact, never a sibling `Review<...>` artifact.
+  transactions (`finding`, `approve`, `question`, ...; the set is in ADRs 0028 and 0029) onto it. The
+  document is edited in place by its author and is never a fold of the log; the artifact's **state is
+  derived** from the findings still open in the log and from its links (ADR 0028). A review is a
+  sequence of typed transactions on the artifact, never a sibling `Review<...>` artifact.
 - The semantic is append-only; whether the store keeps the full immutable history is a later, separate
   decision, not made here.
 
@@ -259,11 +287,11 @@ finished.
   carries a computed table of `ADR -> the patches that implement it -> whether the spec-vs-code check
   passes`, and "the spec says it implements ADRs 1 through N" is that table, recomputed, never
   hand-maintained. A backlog item "implement ADR N" stays open until that link lands.
-- Changing the spec is itself a **delta** in the same patch DAG, not a patch by an Engineer: a
-  **code delta** is authored by an Engineer and critiqued by an Engineer, and a **spec delta** is
-  authored by an Architect and critiqued by an Architect. "Patch" is the generic word for a delta in
-  the DAG, not an Engineer's artifact. The exact choreography of who emits which delta in which order
-  is the process ADR.
+- Changing the spec is itself a **delta** in the same DAG, not a Patch by an Engineer: a
+  **code delta** (a Patch) is authored by an Engineer and critiqued by an Engineer, and a **spec
+  delta** is authored by an Architect and critiqued by an Architect. "Delta" is the generic word for a
+  change in the DAG; "Patch" is the Engineer's. The choreography of who emits which delta in which
+  order is in ADR 0029.
 
 ### Where a decision lives
 
@@ -279,20 +307,26 @@ the Blueprint or the ADR is not the Engineer's to re-litigate.
 
 ### Triage and typed links
 
-- A reviewer never writes a backlog item. A reviewer appends typed notes (`nit`, `suggestion`,
-  `request_change`, `approve`, ...) onto the reviewed artifact's log. The **Explorer** (with the Owner,
-  or alone for trivially decidable ones) **triages** those notes into: promote to a backlog item (needs
-  the Owner), defer, or dismiss. The Owner sees only the promoted ones, batched.
+- A reviewer never writes a backlog item. A reviewer appends findings onto the reviewed artifact's log.
+  The ones that do not hold the work are triaged by the **Explorer** (with the Owner, or alone for
+  trivially decidable ones) into: file a proposed backlog item (which the Owner then promotes or
+  dismisses), defer, or dismiss. The Owner sees only the filed ones, batched.
 - Artifacts are linked by **typed links**, which is what makes the derived views computable. Each verb
   reads from its source going out, and the reverse is named, never reused backwards:
-  - `refines` / `refined-into`: Epic refines Backlog item; Backlog item refined-into Epic or Task.
-  - `derives-from` / `derives`: Blueprint derives-from Epic; Blueprint derives Tasks.
-  - `implements` / `implemented-by`: Patch implements Task; Task implemented-by Patch; accumulated
-    patch implements Epic.
-  - `depends-on`: Patch (or Spec delta) -> Patch (or Spec delta), the DAG edge.
-  - `critiques`: the critical-lens relationship (an agent critiques an artifact).
+  - `refines` / `refined-into`: Epic refines Backlog item; Backlog item refined-into Epic.
+  - `derives-from` / `derives`: Blueprint derives-from Epic; Blueprint derives Tasks, Spec deltas and
+    Fitness functions; a Release report derives-from the Blueprint.
+  - `implements` / `implemented-by`: Patch implements Task (or Backlog item, for a small fix); Task
+    implemented-by Patch; Spec delta implements ADR; accumulated patch implements Epic.
+  - `depends-on`: delta -> delta (a Patch, a Spec delta or a Fitness function), the DAG edge.
   - `guards`: Fitness function -> the decision (ADR) or Task it enforces.
   - `supersedes`: ADR -> ADR.
+- `critiques` is not in that list: it is the critic slot of an artifact (an agent critiques an
+  artifact), not a link between two artifacts.
+- Each kind has at most one **parent link**, the one a `finding` with direction `down` travels (ADR
+  0028): `refines` for an Epic; `derives-from` for a Blueprint, a Task, a Spec delta, a Fitness
+  function and a Release report; `implements` for a Patch. A Backlog item has no parent: the Owner
+  stands above it.
 
 ### Sessions
 
@@ -302,12 +336,12 @@ the Blueprint or the ADR is not the Engineer's to re-litigate.
   critical lens gets its force from it: the critic sees only the artifact and the evidence it is given,
   so it shares no blind spot with the author.
 - A **runtime** (or host process) is where sessions live. Several sessions may share one runtime, or a
-  session may own a process. The runtime is an implementation detail below this model, decided in the
-  harness-policy ADR, not here.
+  session may own a process. The runtime is an implementation detail below this model, decided in its
+  own ADR, not here (ADR 0030 sets the harness policy and leaves the runtime open).
 
 ### Patch graph and merge order
 
-- Patches form a dependency DAG. The merge order is the DAG's topological order; the accumulated view is
+- Deltas form a dependency DAG. The merge order is the DAG's topological order; the accumulated view is
   derived from it.
 - The design does not require the earlier "wave" machinery. What it requires is: a detailed plan (the
   Blueprint) that pre-decides architecture so tasks decouple, a dependency DAG that defines merge order,
@@ -318,10 +352,10 @@ the Blueprint or the ADR is not the Engineer's to re-litigate.
 - `Task` stops being the one aggregate. The R&A model splits today's task into what the Architect
   authors (the Task specification) and what the Engineer authors (the Patch), with reviews as the
   critical lens over each.
-- The review protocol (rounds, severities, contests, escalation) is a separate, later ADR built on the
-  critical lens and the transaction log. The process ADR covers the choreography: which role emits
-  which delta in which order, the patch DAG and staggered merge, and cascading rework. Dependencies and
-  merge grouping are also a later ADR.
+- The process is ADR 0028 (what a process is) and ADR 0029 (the concrete one, with the choreography:
+  which role creates which artifact and emits which delta). The review protocol (rounds, severities,
+  contests, escalation) is a separate, later ADR built on the critical lens and the transaction log.
+  Dependencies and merge (the order, what must be green, rework) are also a later ADR.
 - The physical store (file or folder, how the transaction log is written) and the ubiquitous-language
   table are folded into this document's vocabulary but their storage form is decided separately.
 - The current ADRs 0021, 0022 and 0023 are precursors and will be superseded or absorbed when the
