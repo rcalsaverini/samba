@@ -1,5 +1,10 @@
 # Handoff: where Samba's design stands (2026-11-19)
 
+Status on 2026-12-02: these notes predate ADRs 0027 to 0037 and use the earlier vocabulary
+(Designer, Implementer, Reviewer, TEP, waves). Where a note and an ADR differ, the ADR is current.
+The open work is tracked in `docs/adr/TODO.md`. ADRs 0027 to 0029 were amended in place on that day,
+at the owner's request, as an exception to the rule below that accepted ADRs are only superseded.
+
 Read this first. It is an index plus the working rules. Each numbered file covers one open item.
 These notes are for a fresh session. They are tracked in git, but they are not part of the spec.
 

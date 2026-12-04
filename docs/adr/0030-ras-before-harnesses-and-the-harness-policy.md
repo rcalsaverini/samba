@@ -11,7 +11,7 @@ supersedes: []
 This ADR decides two things: (1) that Samba adopts the Roles and Artifacts model (ADRs 0027 to 0029)
 before it adds any agent backend beyond Claude, and (2) the policy for which harnesses Samba supports
 and what a harness must be, to be adoptable. It does not decide the implementation of any harness; the
-one-shot-versus-persistent runtime question is a later, implementation ADR.
+one-shot-versus-persistent runtime question is ADR 0036.
 
 ## Context
 
@@ -67,29 +67,30 @@ facts differ from Claude and are not evaded here:
 
 - **No per-session cancel and no per-prompt result.** A turn is abandoned by closing the runtime, and a
   prompt receipt is not a result; the client observes the idle boundary itself. This is the one-shot
-  versus persistent-runtime question, deferred to the implementation ADR.
-- **No structured-output schema (no `--json-schema`).** Samba's outcome (done / blocked / continue) must
-  be carried in the prompt and parsed from the final response text, a weaker contract than Claude's,
-  with the fidelity gap recorded.
+  versus persistent-runtime question, decided in ADR 0036.
+- **No structured-output schema (no `--json-schema`).** Samba cannot ask DSH for a structured outcome
+  (done / blocked / continue) the way it asks Claude. Parsing it from the final response text would be
+  a weaker contract. ADR 0035 removes the need: an agent acts through Samba commands, so no harness
+  has to return a structured result.
 - **No budget cap (`--max-budget-usd`).** Only a token output cap; cost reporting depends on what the
-  runtime surfaces, and may be absent.
+  runtime surfaces, and may be absent. ADR 0036 says what Samba does then.
 
-These facts make DSH a runtime *below* a persistent-session `AgentRunner`, not a drop-in of the
-`claude_cli.py` one-shot adapter. That is the point of doing R&A first: the process does not change,
-the harness adapter does.
+These facts make DSH a runtime of its own *below* the `AgentRunner`, not a copy of `claude_cli.py`:
+its adapter holds a JSON-RPC conversation where Claude's reads one stream. That is the point of doing
+R&A first: the process does not change, the harness adapter does.
 
 ## Consequences
 
 - The R&A model is the gate for all future backend work; no new harness is built before the model is in
-  place (which it now is).
-- Adding a harness becomes: a runtime adapter under the `AgentRunner` (or its persistent successor), a
-  settings type, a loader entry, and a fake for the wire. Nothing in the domain, the use cases or the
-  process changes.
-- The implementation of DSH is blocked only on the one-shot versus persistent-runtime decision, not on
-  more modeling. That decision is its own ADR (or a section of the DSH implementation ADR), because it
-  changes the `AgentRunner` lifecycle, not the harness policy.
-- Open and deferred: the one-shot versus persistent-runtime choice (and the pool versus one-runtime-per-worker
-  question, already deferred in the TODO); the Hermes surface; and whether a harness that reports
-  absent cost or absent denial is admitted with a declared gap or rejected outright.
+  place (its design is accepted in ADRs 0027 to 0029; ADR 0037 says where the first new harness comes
+  in the build).
+- Adding a harness becomes: a runtime adapter under the `AgentRunner`, a settings type, a loader entry,
+  and a fake for the wire. Nothing in the domain, the use cases or the process changes.
+- The implementation of DSH was blocked on the one-shot versus persistent-runtime decision, not on
+  more modeling. That decision is its own ADR (0036), because it is about the `AgentRunner` lifecycle,
+  not the harness policy.
+- Decided in ADR 0036: the one-shot versus persistent-runtime choice, the pool versus
+  one-runtime-per-worker question, and how a harness that reports no cost or no denials is admitted.
+  Still open: the Hermes surface.
 - Supersedes nothing, but tightens ADR 0022's old "which non-Claude models are allowed" into a full
   harness policy.
