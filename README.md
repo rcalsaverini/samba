@@ -1,11 +1,17 @@
 # Samba
 
+**Maturity: Active development (experimental).** A local tool for trusted repositories; not a sandbox for untrusted code or a stable automation platform.
+
 Samba is a small local orchestrator that runs [Claude Code](https://claude.com/claude-code)
 headless on markdown task files. Each task gets its own git worktree and branch. You steer
 everything by moving files between folders and running a few commands.
 
 It is built for trusted, local repositories and a single user. There is no database, web UI or
 remote tracker: the task folders are the source of truth.
+
+## Why Samba?
+
+The orchestration problem is to make agent work inspectable and resumable, with a persistent task state and an independent validation command. A Git worktree isolates each task's changes; it is not a security boundary. Human review decides whether validated work is accepted.
 
 ## How it works
 
